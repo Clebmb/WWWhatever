@@ -1,0 +1,37 @@
+/*
+ * The framework's pixel faces.
+ *
+ * Copy the `fonts/` folder into your app's public root (so the .ttf files are
+ * served at /fonts/...) and import this stylesheet once, or paste the blocks
+ * into your own global CSS. If you serve them from somewhere else,
+ * change the `url(...)` paths to match.
+ *
+ *   import './ui-fonts.css';
+ *
+ * Without them, Phaser Text falls back to `monospace`/`serif` (the framework's
+ * font stacks name those fallbacks) and the UI still works — it just loses the
+ * pixel look.
+ */
+
+/* Silkscreen — designed for tiny sizes (1px grid strokes); stays crisp at 8px.
+ * Used for all small UI text. */
+@font-face {
+  font-family: 'Silkscreen';
+  src: url('/fonts/silkscreen.ttf') format('truetype');
+  font-display: block;
+}
+
+/* Alagard — pixel blackletter display face; used for headings. */
+@font-face {
+  font-family: 'Alagard';
+  src: url('/fonts/alagard.ttf') format('truetype');
+  font-display: block;
+}
+
+/* Unbalanced — heavy display face; used for a banner-like wordmark.
+ * By jeti, from dafont.com/unbalanced-2.font (free for personal use). */
+@font-face {
+  font-family: 'Unbalanced';
+  src: url('/fonts/unbalanced.ttf') format('truetype');
+  font-display: block;
+}

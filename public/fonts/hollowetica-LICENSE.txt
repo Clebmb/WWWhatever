@@ -1,0 +1,19 @@
+Hollowetica
+===========
+
+A display pixel font by the Fontstruct author "jslegers" (fontstruction id
+2907917), distributed through dafont.com:
+
+    https://www.dafont.com/hollowetica.font
+
+The dafont listing marks it free for personal use. It is used here only as the
+accent face for the "UNLOCK ESOTERIC KNOWLEDGE" mode — the wordmark morphs into
+it when that toggle is switched on. It is not used in the ordinary theme.
+
+If you intend to use wwwhatever commercially, check the current terms on the
+dafont listing (or on fontstruct) and license the face accordingly. The file
+itself is a straight copy of the download from
+
+    https://dl.dafont.com/dl/?f=hollowetica
+
+(Hollowetica.ttf, 309536 bytes, last modified 2026-07-16).

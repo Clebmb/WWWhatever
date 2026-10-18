@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>phaser-ui-canvas — smoke demo</title>
+    <style>
+      @font-face {
+        font-family: 'Silkscreen';
+        src: url('/fonts/silkscreen.ttf') format('truetype');
+        font-display: block;
+      }
+      @font-face {
+        font-family: 'Alagard';
+        src: url('/fonts/alagard.ttf') format('truetype');
+        font-display: block;
+      }
+      html, body { margin: 0; height: 100%; background: #05050a; }
+      body { display: grid; place-items: center; }
+      #game canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

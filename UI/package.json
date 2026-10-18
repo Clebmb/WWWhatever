@@ -1,0 +1,44 @@
+{
+  "name": "phaser-ui-canvas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A reusable, themeable in-canvas UI framework for Phaser 4. Panels, menus, controls, HUD and a window system, drawn entirely with Phaser.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./components": "./src/components/index.ts",
+    "./controls": "./src/controls/index.ts",
+    "./windows": "./src/windows/index.ts",
+    "./menus": "./src/menus/index.ts",
+    "./theme": "./src/theme/index.ts",
+    "./styles": "./src/styles/index.ts",
+    "./layout": "./src/layout/index.ts",
+    "./input": "./src/input/index.ts",
+    "./utils": "./src/utils/index.ts",
+    "./types": "./src/types/index.ts"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "typecheck:all": "tsc -p tsconfig.example.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "example": "vite"
+  },
+  "peerDependencies": {
+    "phaser": "^4.2.1"
+  },
+  "devDependencies": {
+    "phaser": "4.2.1",
+    "typescript": "^5.5.4",
+    "vitest": "^2.0.5"
+  },
+  "allowScripts": {
+    "esbuild@0.21.5": true
+  }
+}

@@ -1,0 +1,3190 @@
+/*
+ * wwwhatever — global styles.
+ *
+ * This is the DOM port of the Phaser UI framework in `UI/`. The canvas painters
+ * there are re-expressed as plain CSS:
+ *
+ *   drawPanel  -> .panel    ink outline, wet-stone border, dark fill, a violet
+ *                           ward trim along the top and four corner glints
+ *   drawInset  -> .inset    the inverse: a recessed well (URL bar, checkbox)
+ *   Button     -> .btn      normal / hover / pressed / disabled states
+ *
+ * The palette is the framework's "reliquary" theme (UI/src/theme/themes.ts),
+ * converted from its packed 0xRRGGBB numbers. The pixel faces are the Dogica
+ * and Early GameBoy fonts served from /fonts.
+ */
+
+/* ------------------------------------------------------------------ fonts */
+
+/* Dogica — the wordmark and all UI text. By R. Mocci; free for personal and
+ * commercial use (see /fonts/dogica-LICENSE.txt). */
+@font-face {
+  font-family: 'Dogica';
+  src: url('/fonts/dogica.ttf') format('truetype');
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Dogica';
+  font-weight: 700;
+  src: url('/fonts/dogica-bold.ttf') format('truetype');
+  font-display: block;
+}
+
+/* Early GameBoy — the WHATEVER button. By Jimmy Campbell; free. */
+@font-face {
+  font-family: 'Early GameBoy';
+  src: url('/fonts/early-gameboy.ttf') format('truetype');
+  font-display: block;
+}
+
+/* Hollowetica — the esoteric accent face. Only used when UNLOCK ESOTERIC
+ * KNOWLEDGE is on, where the wordmark morphs into it. Free for personal use; see
+ * /fonts/hollowetica-LICENSE.txt for the provenance and the commercial caveat. */
+@font-face {
+  font-family: 'Hollowetica';
+  src: url('/fonts/hollowetica.ttf') format('truetype');
+  font-display: block;
+}
+
+/* --------------------------------------------------------------- palette */
+
+:root {
+  /* reliquary (UI/src/theme/palette.ts) */
+  --ink: #0a0a0f;
+  --charcoal: #1c1c24;
+  --stone: #333b4e;
+  --stone-hi: #4c5568;
+  --panel-fill: #06060d;
+  --ooze: #7ec850;
+  --ooze-dim: #5f8f3e;
+  --ward: #9d84c9;
+  --text: #d9d3c3;
+  --text-dim: #828a9b;
+  --text-green: #7ec850;
+  --danger: #a04a32;
+  --wordmark: #7ec850;
+
+  /* the 8px design grid the framework draws on (UI/src/styles/scale.ts) */
+  --grid: 8px;
+  --font-ui: 'Dogica', 'Silkscreen', ui-monospace, monospace;
+  --font-button: 'Early GameBoy', 'Press Start 2P', ui-monospace, monospace;
+  --font-esoteric: 'Hollowetica', 'Dogica', ui-monospace, monospace;
+}
+
+/*
+ * Esoteric mode: the same reliquary, re-lit.
+ *
+ * The green and violet of the ordinary theme are swapped for deep crimson and a
+ * muted violet, so the whole instrument reads as digging through unindexed
+ * mystical, theological and esoteric digital history rather than the live web.
+ * Overriding the palette variables rather than the rules means every existing
+ * component — panels, buttons, the caret, the status dots — picks it up at once.
+ */
+.app--esoteric {
+  --ooze: #b3123a;
+  --ooze-dim: #7d0f2b;
+  --wordmark: #c0306a;
+  --ward: #6f5aa8;
+  --text-green: #c0306a;
+  --danger: #8a2440;
+}
+
+/* The wordmark morphs into the hollow display face while esoteric mode is on. */
+.app--esoteric .wordmark {
+  font-family: var(--font-esoteric);
+  font-size: 18px;
+  letter-spacing: 2px;
+}
+
+/*
+ * The glitch: fired for about a second when the ESOTERIC tab is opened, on both
+ * the wordmark and the tab that opened it. Two clipped copies of each word slide
+ * apart in crimson and violet — the classic channel-split — and clip back
+ * together. It is a one-shot tell, not a permanent decoration, so it runs only
+ * while `.app--glitch` is set by the shell.
+ */
+.app--glitch .wordmark,
+.app--glitch .tabselect__trigger {
+  animation: esoteric-glitch 1.05s steps(2, end) 1;
+}
+
+@keyframes esoteric-glitch {
+  0% {
+    text-shadow: none;
+    transform: none;
+  }
+  12% {
+    text-shadow: -2px 0 var(--ooze), 2px 0 var(--ward);
+    transform: translateX(-1px);
+  }
+  28% {
+    text-shadow: 3px 0 var(--ward), -3px 0 var(--ooze);
+    transform: translateX(1px);
+  }
+  44% {
+    text-shadow: -1px 0 var(--ward), 2px 0 var(--ooze);
+    transform: translateY(-1px);
+  }
+  60% {
+    text-shadow: 2px 0 var(--ooze), -2px 0 var(--ward);
+    transform: translateX(1px);
+  }
+  80% {
+    text-shadow: none;
+    transform: none;
+  }
+  100% {
+    text-shadow: none;
+    transform: none;
+  }
+}
+
+/*
+ * Reduced motion: keep the colour, drop the shake.
+ *
+ * The split-channel text-shadow is the part that says "something changed", and
+ * it can sit still. Only the sub-pixel sliding is motion, so that is what is
+ * removed — one stepped, stationary pass of the shadow instead of a jitter.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .app--glitch .wordmark,
+  .app--glitch .tabselect__trigger {
+    animation: none;
+    text-shadow: -1px 0 var(--ooze), 1px 0 var(--ward);
+  }
+}
+
+/* ---------------------------------------------------------------- reset */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--ink);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow: hidden;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  text-rendering: geometricPrecision;
+}
+
+/* A faint CRT wash, kept very light because a real website lives underneath it
+ * and has to stay readable. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 0) 3px,
+    rgba(0, 0, 0, 0.07) 3px,
+    rgba(0, 0, 0, 0.07) 4px
+  );
+}
+
+::selection {
+  background: var(--ooze-dim);
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------- app shell */
+
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--grid);
+  padding: var(--grid);
+}
+
+/* ---------------------------------------------------------- panel painter */
+
+/* drawPanel: the signature framed box. */
+.panel {
+  position: relative;
+  background: var(--panel-fill);
+  border: 1px solid var(--stone);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    inset 0 1px 0 rgba(76, 85, 104, 0.55);
+  clip-path: polygon(
+    2px 0,
+    calc(100% - 2px) 0,
+    100% 2px,
+    100% calc(100% - 2px),
+    calc(100% - 2px) 100%,
+    2px 100%,
+    0 calc(100% - 2px),
+    0 2px
+  );
+}
+
+/* the violet ward trim along the top border */
+.panel::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: -1px;
+  height: 1px;
+  background: var(--ward);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* the four corner glints */
+.panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--ward), var(--ward)),
+    linear-gradient(var(--ward), var(--ward)),
+    linear-gradient(var(--ward), var(--ward)),
+    linear-gradient(var(--ward), var(--ward));
+  background-repeat: no-repeat;
+  background-size: 1px 1px;
+  background-position:
+    2px 2px,
+    calc(100% - 3px) 2px,
+    2px calc(100% - 3px),
+    calc(100% - 3px) calc(100% - 3px);
+  opacity: 0.9;
+}
+
+/* drawInset: a recessed well. */
+.inset {
+  background: var(--ink);
+  border: 1px solid #000;
+  box-shadow:
+    inset 0 1px 0 rgba(0, 0, 0, 0.9),
+    inset 0 -1px 0 rgba(76, 85, 104, 0.35);
+}
+
+/* --------------------------------------------------------------- top bar */
+
+.bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px;
+  min-height: 50px;
+  /* Above the workspace, so a menu opened from the bar (the section dropdown)
+     floats over the rail and the canvas rather than under them. */
+  z-index: 30;
+}
+
+.bar__left {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 6px;
+}
+
+.bar__center {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+/* the WHATEVER button sits to the right of the URL bar */
+.bar__right {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.wordmark {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 1px;
+  color: var(--wordmark);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- button */
+
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-button);
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--text);
+  background: var(--panel-fill);
+  border: 1px solid var(--stone);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    inset 0 1px 0 rgba(76, 85, 104, 0.55);
+  clip-path: polygon(
+    2px 0,
+    calc(100% - 2px) 0,
+    100% 2px,
+    100% calc(100% - 2px),
+    calc(100% - 2px) 100%,
+    2px 100%,
+    0 calc(100% - 2px),
+    0 2px
+  );
+  padding: 12px 16px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: color 60ms steps(2), border-color 60ms steps(2);
+}
+
+.btn:hover:not(:disabled),
+.btn:focus-visible:not(:disabled) {
+  color: var(--text-green);
+  border-color: var(--stone-hi);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    inset 0 1px 0 var(--ward);
+  outline: none;
+}
+
+.btn:active:not(:disabled) {
+  background: var(--ink);
+  box-shadow:
+    inset 0 1px 0 rgba(0, 0, 0, 0.9),
+    inset 0 -1px 0 rgba(76, 85, 104, 0.35);
+  color: var(--text-dim);
+}
+
+.btn:disabled {
+  color: var(--text-dim);
+  cursor: progress;
+}
+
+.btn--sm {
+  font-size: 11px;
+  padding: 7px 9px;
+}
+
+/* -------------------------------------------------------------- url bar */
+
+.urlbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 15px;
+}
+
+.urlbar__scheme {
+  color: var(--text-dim);
+  flex: 0 0 auto;
+}
+
+.urlbar__host {
+  color: var(--text-green);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.urlbar__host--empty {
+  color: var(--text-dim);
+}
+
+.caret {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 14px;
+  background: var(--ooze);
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* -------------------------------------------------------------- workspace */
+
+.workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: var(--grid);
+}
+
+/* --------------------------------------------------------------- sidebar */
+
+.sidebar {
+  flex: 0 0 auto;
+  width: 236px;
+  position: relative;
+  overflow: hidden;
+  transition: width 90ms steps(3, end);
+}
+
+.sidebar--collapsed {
+  width: 36px;
+}
+
+.sidebar__handle {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-ui);
+  font-size: 9px;
+  color: var(--text);
+  background: var(--panel-fill);
+  border: 1px solid var(--stone);
+  cursor: pointer;
+  padding: 0;
+}
+
+.sidebar__handle:hover {
+  color: var(--text-green);
+  border-color: var(--stone-hi);
+}
+
+.sidebar__body {
+  height: 100%;
+  overflow-y: auto;
+  padding: 32px 10px 12px;
+}
+
+.sidebar__rail {
+  display: block;
+  margin: 36px auto 0;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  letter-spacing: 3px;
+  font-size: 10px;
+  color: var(--text-dim);
+  user-select: none;
+}
+
+/* opt rows: pixel radio + checkbox, drawn as tiny recessed wells */
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 11px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.opt input {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  background: var(--ink);
+  border: 1px solid var(--stone);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.9);
+}
+
+.opt input:checked {
+  background: var(--ooze);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.opt input:focus-visible {
+  outline: 1px solid var(--ward);
+  outline-offset: 1px;
+}
+
+.opt input:disabled {
+  opacity: 0.4;
+}
+
+.opt:has(input:disabled) {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.opt:has(input:checked) .opt__label {
+  color: var(--text-green);
+}
+
+/* The esoteric vault header: set apart, so the occult section never reads as
+ * just one more filter. */
+.esoteric__group {
+  color: var(--ooze);
+}
+
+/* A one-line note hanging under whichever option it belongs to. */
+.opt__note {
+  margin-left: 22px;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+}
+
+/*
+ * FUN: an RGB-shifting rainbow on the label itself.
+ *
+ * A gradient wider than the text, clipped to the glyphs, sliding sideways — a
+ * real sweep across the spectrum rather than a colour cycling in place, which
+ * reads as a strobe at this size. Both the plain and the checked selector are
+ * listed: the checked rule above sets `color`, and `color: transparent` is what
+ * lets the gradient show through, so it has to win.
+ */
+.opt__label.rainbow,
+.opt:has(input:checked) .opt__label.rainbow {
+  background-image: linear-gradient(
+    90deg,
+    #ff4d4d, #ffa64d, #ffe74d, #7dff4d, #4dffd2, #4d9bff, #a64dff, #ff4dd2, #ff4d4d
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rainbow-sweep 4s linear infinite;
+}
+
+@keyframes rainbow-sweep {
+  to {
+    background-position: 200% 0;
+  }
+}
+
+/*
+ * Reduced motion: still a shifting rainbow, just a calm one.
+ *
+ * `animation: none` would be the reflex, but the label is the *point* of this
+ * source and a frozen gradient is not what was asked for. Instead the sweep is
+ * slowed to twelve seconds and stepped rather than interpolated, so the colour
+ * changes in discrete slots instead of sliding: colour without the motion.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .opt__label.rainbow,
+  .opt:has(input:checked) .opt__label.rainbow {
+    animation-duration: 12s;
+    animation-timing-function: steps(12, end);
+  }
+}
+
+/* The keyless warning: one compact line, shown only for the selected source. */
+.keyless {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 4px 22px;
+}
+
+.keyless__bad {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  padding: 1px 4px;
+}
+
+/* Square, 1em-ish: the (?) should read as a footnote marker, not a button. */
+.keyless__help {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--text-dim);
+  background: none;
+  border: 1px solid var(--stone);
+  cursor: pointer;
+}
+
+.keyless__help:hover,
+.keyless__help:focus-visible {
+  color: var(--text-green);
+  border-color: var(--stone-hi);
+  outline: none;
+}
+
+.keyless__body {
+  margin: 0 0 6px 22px;
+  padding-left: 8px;
+  border-left: 1px solid var(--stone);
+}
+
+.keyless__snippet {
+  margin: 4px 0;
+  padding: 5px 7px;
+  font-family: inherit;
+  font-size: 10px;
+  color: var(--text-green);
+  background: var(--ink);
+  border: 1px solid var(--stone);
+  overflow-x: auto;
+}
+
+/* randomness slider — nested under the option that owns it */
+.slider {
+  display: block;
+  margin: 4px 0 10px 22px;
+  padding-left: 10px;
+  border-left: 1px solid var(--stone);
+}
+
+.slider__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.slider__value {
+  color: var(--text-green);
+}
+
+.slider input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 16px;
+  margin: 6px 0 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.slider input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  background: var(--ink);
+  border: 1px solid var(--stone);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.9);
+}
+
+.slider input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 14px;
+  margin-top: -5px;
+  background: var(--ooze);
+  border: 1px solid var(--ink);
+}
+
+.slider input[type='range']::-moz-range-track {
+  height: 6px;
+  background: var(--ink);
+  border: 1px solid var(--stone);
+}
+
+.slider input[type='range']::-moz-range-thumb {
+  width: 8px;
+  height: 14px;
+  border-radius: 0;
+  background: var(--ooze);
+  border: 1px solid var(--ink);
+}
+
+.slider input[type='range']:disabled {
+  cursor: default;
+}
+
+.slider__note {
+  display: block;
+  margin-top: 4px;
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+/* The subnet scanner's baseline field — nested under its option, like the dial. */
+.baseline {
+  display: block;
+  margin: 4px 0 10px 22px;
+  padding-left: 10px;
+  border-left: 1px solid var(--stone);
+}
+
+.baseline__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.baseline__value {
+  color: var(--text-green);
+}
+
+/* The text field shared by the subnet and archive options. */
+.field__input {
+  display: block;
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 10px;
+  color: var(--text-green);
+  background: var(--ink);
+  border: 1px solid var(--stone);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.9);
+}
+
+.field__input:focus {
+  border-color: var(--stone-hi);
+  outline: none;
+}
+
+.field__input:disabled {
+  color: var(--text-dim);
+  cursor: default;
+}
+
+.baseline__note {
+  display: block;
+  margin-top: 4px;
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+.baseline__note--bad {
+  color: var(--danger);
+}
+
+/* The archive source's date range — two years on one line. */
+.years {
+  display: block;
+  margin: 4px 0 10px 22px;
+  padding-left: 10px;
+  border-left: 1px solid var(--stone);
+}
+
+.years__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.years__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.years__row .field__input {
+  width: 0;
+  flex: 1 1 0;
+  margin-top: 6px;
+  text-align: center;
+}
+
+.years__dash {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.years__note {
+  display: block;
+  margin-top: 4px;
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+.years__note--bad {
+  color: var(--danger);
+}
+
+/* rejection counts */
+.tally {
+  margin: 0;
+  padding: 0;
+  font-size: 10px;
+}
+
+.tally__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.tally dt {
+  color: var(--text-dim);
+}
+
+.tally dd {
+  margin: 0;
+  color: var(--text-green);
+}
+
+/* ---------------------------------------------------------------- viewer */
+
+.viewer {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.viewer__bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--stone);
+  box-shadow: 0 1px 0 rgba(10, 10, 15, 0.6);
+}
+
+.viewer__where {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.viewer__title {
+  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viewer__url {
+  font-size: 10px;
+  color: var(--text-green);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viewer__url--empty {
+  color: var(--text-dim);
+}
+
+.viewer__short {
+  font-size: 10px;
+  color: var(--ward);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viewer__stats {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 9px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.viewer__stat {
+  padding-left: 10px;
+  border-left: 1px solid var(--stone);
+}
+
+.viewer__actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A disabled WHATEVER means "busy", but a disabled ◀ just means "no history". */
+.viewer__actions .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* the collection: every site gathered this session, openable from a button */
+.collection {
+  position: relative;
+  display: flex;
+}
+
+.collection__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.collection__trigger--on {
+  color: var(--text-green);
+  border-color: var(--ward);
+}
+
+.collection__badge {
+  min-width: 15px;
+  padding: 0 3px;
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--text-green);
+}
+
+.collection__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 360px;
+  max-width: min(92vw, 440px);
+  max-height: 440px;
+  padding: 8px;
+  background: var(--panel-fill);
+  border: 1px solid var(--stone);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.collection__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.collection__title {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.collection__total {
+  font-size: 10px;
+  color: var(--text-green);
+}
+
+.collection__total-of {
+  color: var(--text-dim);
+}
+
+.collection__sort {
+  display: flex;
+  gap: 4px;
+}
+
+.collection__mode {
+  flex: 1 1 0;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  background: none;
+  border: 1px solid var(--stone);
+  cursor: pointer;
+}
+
+.collection__mode:hover,
+.collection__mode:focus-visible {
+  color: var(--text);
+  border-color: var(--stone-hi);
+  outline: none;
+}
+
+.collection__mode--on {
+  color: var(--text-green);
+  border-color: var(--ward);
+  box-shadow: inset 0 -2px 0 var(--ward);
+}
+
+.collection__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 92px;
+  overflow-y: auto;
+}
+
+.collection__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  background: none;
+  border: 1px solid var(--stone);
+  cursor: pointer;
+}
+
+.collection__chip:hover,
+.collection__chip:focus-visible {
+  color: var(--text);
+  border-color: var(--stone-hi);
+  outline: none;
+}
+
+.collection__chip--on {
+  color: var(--ink);
+  background: var(--ward);
+  border-color: var(--ward);
+}
+
+.collection__chip-n {
+  opacity: 0.75;
+}
+
+.collection__list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.collection__group {
+  display: flex;
+  flex-direction: column;
+}
+
+.collection__group-head {
+  margin: 8px 4px 2px;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--ward);
+}
+
+.collection__group:first-child .collection__group-head {
+  margin-top: 2px;
+}
+
+.collection__empty {
+  margin: 6px 4px;
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.collection__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+
+.collection__item:hover,
+.collection__item:focus-visible {
+  background: rgba(76, 85, 104, 0.25);
+  border-left-color: var(--ward);
+  outline: none;
+}
+
+.collection__item--here {
+  border-left-color: var(--ooze);
+}
+
+.collection__item-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.collection__item-title,
+.collection__item-domain {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collection__item-title {
+  font-size: 11px;
+}
+
+.collection__item--here .collection__item-title {
+  color: var(--text-green);
+}
+
+.collection__item-domain {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.collection__item-source {
+  flex: 0 0 auto;
+  padding: 2px 4px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  border: 1px solid var(--stone);
+}
+
+.collection__item-here {
+  flex: 0 0 auto;
+  font-size: 10px;
+  color: var(--text-green);
+}
+
+/* Narrow screens: drop the word, keep the arrow and the count. */
+@media (max-width: 720px) {
+  .collection__trigger-word {
+    display: none;
+  }
+
+  .collection__menu {
+    right: auto;
+    left: 0;
+  }
+}
+
+.viewer__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--ink);
+  overflow: hidden;
+}
+
+.viewer__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #ffffff;
+}
+
+.viewer__veil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 6, 13, 0.94);
+}
+
+.viewer__slow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: rgba(6, 6, 13, 0.92);
+  border-top: 1px solid var(--stone);
+  font-size: 10px;
+}
+
+.viewer__slow a {
+  color: var(--text-green);
+}
+
+/* centred notes shown inside the stage */
+.stage-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+
+.stage-note__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-button);
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 1px;
+  color: var(--wordmark);
+  text-transform: uppercase;
+}
+
+.stage-note__title--bad {
+  color: var(--danger);
+}
+
+/* the seconds ticking over during a hunt */
+.stage-note__clock {
+  color: var(--text-dim);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.stage-note__links {
+  margin: 8px 0 0;
+}
+
+.stage-note__links a {
+  color: var(--text-green);
+  font-size: 11px;
+}
+
+/* a framed question mark, drawn in CSS so it never depends on glyph coverage */
+.stage-note__art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 0 12px;
+  font-family: var(--font-ui);
+  font-size: 34px;
+  line-height: 1;
+  color: var(--ooze-dim);
+  background: var(--panel-fill);
+  border: 1px solid var(--stone);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    inset 0 1px 0 rgba(76, 85, 104, 0.55);
+  clip-path: polygon(
+    4px 0,
+    calc(100% - 4px) 0,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    0 calc(100% - 4px),
+    0 4px
+  );
+}
+
+/* ------------------------------------------------------------- fragments */
+
+.card__title {
+  margin: 0;
+  font-family: var(--font-button);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--wordmark);
+  text-transform: uppercase;
+}
+
+.divider {
+  height: 1px;
+  margin: 6px 0;
+  background: var(--stone);
+  box-shadow: 0 1px 0 rgba(10, 10, 15, 0.6);
+  opacity: 0.7;
+}
+
+.divider--spaced {
+  margin: 12px 0;
+}
+
+.hint {
+  margin: 6px 0 0;
+  max-width: 46ch;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+.hint--tight {
+  margin: 0 0 4px;
+  font-size: 10px;
+  max-width: none;
+}
+
+
+
+.hint code {
+  color: var(--text);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.status--idle {
+  color: var(--text-dim);
+}
+
+.status--live {
+  color: var(--text-green);
+}
+
+.status--error {
+  color: var(--danger);
+}
+
+.status__dot {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ------------------------------------------------- infrastructure reveal */
+
+/*
+ * The raw probe's findings, as a strip between the toolbar and the canvas.
+ *
+ * Shaped like the viewer bar it sits under — same panel language, same small
+ * caps — but wider on purpose, because the neighbour list is the whole point and
+ * a list wants a line rather than a corner.
+ */
+.infra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--stone);
+  background: var(--ink);
+  font-size: 10px;
+}
+
+.infra__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.infra__field--wide {
+  flex: 1 1 100%;
+}
+
+.infra__label {
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.infra__ip {
+  color: var(--ooze);
+  letter-spacing: 0.5px;
+}
+
+.infra__ports {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* A port Shodan saw open is dim; one that serves the web — the reason this
+ * address was worth stopping at — is a step brighter. */
+.infra__port {
+  padding: 1px 5px;
+  border: 1px solid var(--stone);
+  color: var(--text-dim);
+}
+
+.infra__port--web {
+  border-color: var(--ward);
+  color: var(--text);
+}
+
+.infra__hosts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.infra__host {
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--stone-hi);
+  max-width: 34ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.infra__host:hover {
+  color: var(--ooze);
+  border-bottom-color: var(--ooze);
+}
+
+.infra__none {
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+/*
+ * The GitHub payload, as a strip between the toolbar and the canvas.
+ *
+ * The repository's own address can never be the thing on screen — github.com
+ * sends `X-Frame-Options: deny` — so the reveal carries what the page could not:
+ * who wrote it, what language, whether anyone found it, and what it claims to be.
+ */
+.repo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--stone);
+  background: var(--ink);
+  font-size: 10px;
+}
+
+.repo__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.repo__field--wide {
+  flex: 1 1 100%;
+}
+
+.repo__label {
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+/* `owner/name` is the label of the thing itself, so it takes the bright ink. */
+.repo__name {
+  color: var(--ooze);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--stone-hi);
+  letter-spacing: 0.5px;
+}
+
+.repo__name:hover {
+  border-bottom-color: var(--ooze);
+}
+
+.repo__lang {
+  padding: 1px 5px;
+  border: 1px solid var(--stone);
+  color: var(--text);
+}
+
+.repo__stars {
+  color: var(--text);
+}
+
+/* A repository its owner gave up on is worth saying out loud — that is often
+ * the reason it is interesting. */
+.repo__archived {
+  padding: 1px 5px;
+  border: 1px solid var(--ward);
+  color: var(--ward);
+  letter-spacing: 1px;
+}
+
+.repo__desc {
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 72ch;
+}
+
+/*
+ * The Shadow Libraries payload, as a strip between the toolbar and the canvas.
+ *
+ * The same panel language as the raw probe's reveal, because it answers the
+ * same question — what did we actually find — and the answer is the three
+ * things a document has: a title, a format, and a link you could keep.
+ */
+.asset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--stone);
+  background: var(--ink);
+  font-size: 10px;
+}
+
+.asset__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.asset__field--wide {
+  flex: 1 1 100%;
+}
+
+.asset__label {
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+/* The title is the thing worth reading, so it leads and takes the bright ink. */
+.asset__title {
+  color: var(--text);
+  letter-spacing: 0.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 60ch;
+}
+
+/* The format is the payload's proof: a document, not a page. */
+.asset__ext {
+  padding: 1px 5px;
+  border: 1px solid var(--ward);
+  color: var(--ooze);
+  letter-spacing: 0.5px;
+}
+
+.asset__protocol {
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+
+.asset__link {
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--stone-hi);
+  max-width: 52ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asset__link:hover {
+  color: var(--ooze);
+  border-bottom-color: var(--ooze);
+}
+
+/* The raw probe's wait: the steps the pipeline is taking, in order. */
+.terminal {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  max-width: 62ch;
+  border: 1px solid var(--stone);
+  background: var(--ink);
+  color: var(--ooze);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+/* ------------------------------------------------------------ section tabs */
+
+/* The dropdown that chooses which web you are stood in: DEFAULT, ESOTERIC or
+ * LEGACY. It lives in the top bar rather than the rail because the rail retracts
+ * to a spine, and because the tab changes what the rail is for. It is a menu
+ * rather than a strip so the bar stays uncluttered and each section can carry a
+ * line saying what it is for. */
+.tabselect {
+  position: relative;
+  align-self: center;
+  margin-left: 12px;
+}
+
+.tabselect__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  appearance: none;
+  font-family: var(--font-button);
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-green);
+  background: var(--panel-fill);
+  border: 1px solid var(--stone-hi);
+  box-shadow: inset 0 -2px 0 var(--ward);
+  padding: 9px 12px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: color 60ms steps(2), border-color 60ms steps(2);
+}
+
+.tabselect__trigger:hover:not(:disabled),
+.tabselect__trigger:focus-visible:not(:disabled) {
+  border-color: var(--ward);
+  outline: none;
+}
+
+.tabselect__trigger:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.tabselect__caret {
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+.tabselect__trigger--on .tabselect__caret {
+  color: var(--text-green);
+}
+
+.tabselect__menu {
+  /* Portalled to the body: fixed, and above everything in the app. */
+  position: fixed;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  min-width: 260px;
+  max-width: min(92vw, 340px);
+  padding: 4px;
+  background: var(--panel-fill);
+  border: 1px solid var(--stone);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.tabselect__item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+
+.tabselect__item:hover,
+.tabselect__item:focus-visible {
+  background: rgba(76, 85, 104, 0.25);
+  border-left-color: var(--ward);
+  outline: none;
+}
+
+.tabselect__item--on {
+  border-left-color: var(--ooze);
+}
+
+.tabselect__name {
+  font-family: var(--font-button);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--text);
+}
+
+.tabselect__item--on .tabselect__name {
+  color: var(--text-green);
+}
+
+.tabselect__note {
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------ delve */
+
+/*
+ * DELVE: a section that holds whole tools rather than source pickers, so it
+ * brings its own layout — a spine of tool names, then a control rail and a wide
+ * work surface — instead of borrowing the stumble rail and canvas.
+ */
+.delve__panel {
+  flex: 0 0 auto;
+  width: 252px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+/*
+ * DELVE's spine: the narrow rail of tool names on the far left.
+ *
+ * Delve holds whole instruments rather than source pickers, so it needs a way
+ * to say which one is open without spending four tabs on it. The spine is that
+ * — a column of names, one lit, the way the collapsed sidebar marks its current
+ * section. Everything to its right belongs to whichever tool is chosen.
+ */
+.delve__spine {
+  flex: 0 0 auto;
+  width: 132px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 8px;
+  overflow-y: auto;
+}
+
+.delve__spine-title {
+  margin: 0 4px 6px;
+  font-family: var(--font-button);
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--ooze);
+}
+
+.delve__spine-btn {
+  padding: 8px;
+  font-family: var(--font-button);
+  font-size: 9px;
+  line-height: 1.5;
+  letter-spacing: 1px;
+  text-align: left;
+  color: var(--text-dim);
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+
+.delve__spine-btn:hover,
+.delve__spine-btn:focus-visible {
+  color: var(--text);
+  border-left-color: var(--ward);
+  outline: none;
+}
+
+.delve__spine-btn--on {
+  color: var(--text-green);
+  border-left-color: var(--ward);
+  background: rgba(76, 85, 104, 0.18);
+  box-shadow: inset 0 0 0 1px var(--stone);
+}
+
+.delve__tool {
+  margin: 0 0 2px;
+  font-family: var(--font-button);
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: var(--ooze);
+}
+
+.delve__modes {
+  display: flex;
+  gap: 4px;
+}
+
+.delve__mode {
+  flex: 1 1 0;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  background: none;
+  border: 1px solid var(--stone);
+  cursor: pointer;
+}
+
+.delve__mode:hover:not(:disabled),
+.delve__mode:focus-visible:not(:disabled) {
+  color: var(--text);
+  border-color: var(--stone-hi);
+  outline: none;
+}
+
+.delve__mode--on {
+  color: var(--text-green);
+  border-color: var(--ward);
+  box-shadow: inset 0 -2px 0 var(--ward);
+}
+
+.delve__mode:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.delve__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.delve__field-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.delve__field-name {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.delve__field-value {
+  font-size: 11px;
+  color: var(--text-green);
+}
+
+.delve__engine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 11px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.delve__engine--off {
+  color: var(--text-dim);
+  cursor: not-allowed;
+}
+
+.delve__engine-name {
+  letter-spacing: 1px;
+}
+
+.delve__engine-note {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--danger);
+}
+
+.delve__dive {
+  margin-top: 4px;
+  width: 100%;
+}
+
+.delve__error {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--danger);
+}
+
+.delve__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.delve__intro {
+  margin: auto;
+  max-width: 560px;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.delve__intro-title {
+  margin: 0 0 14px;
+  font-family: var(--font-button);
+  font-size: 26px;
+  letter-spacing: 6px;
+  color: var(--ooze);
+}
+
+.delve__results {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.delve__results-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 6px;
+}
+
+.delve__results-query {
+  font-family: var(--font-button);
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--text-green);
+}
+
+.delve__results-meta {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.delve__engines-report {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 14px 8px;
+  border-bottom: 1px solid var(--stone);
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.delve__engine-report-n {
+  color: var(--text);
+}
+
+.delve__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 6px 10px;
+}
+
+.delve__divide {
+  margin: 10px 8px 6px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--ward);
+}
+
+.delve__result {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+
+.delve__result:hover,
+.delve__result:focus-visible {
+  background: rgba(76, 85, 104, 0.25);
+  border-left-color: var(--ward);
+  outline: none;
+}
+
+.delve__result--deep {
+  border-left-color: var(--ooze-dim);
+}
+
+.delve__rank {
+  flex: 0 0 auto;
+  width: 46px;
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.delve__result--deep .delve__rank {
+  color: var(--ooze);
+}
+
+.delve__result-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.delve__result-title,
+.delve__result-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.delve__result-title {
+  font-size: 12px;
+}
+
+.delve__result-url {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.delve__result-engine {
+  flex: 0 0 auto;
+  padding: 2px 4px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  border: 1px solid var(--stone);
+}
+
+.delve__empty {
+  margin: 16px 10px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+.delve__view {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.delve__view-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--stone);
+}
+
+.delve__view-url {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.delve__view-rank {
+  flex: 0 0 auto;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text-green);
+}
+
+.delve__view-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--ink);
+}
+
+.delve__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #ffffff;
+}
+
+/* ------------------------------------------------ orphan hunter (delve) */
+
+/*
+ * A dark-forest find: a page the walk found and the engines have not.
+ *
+ * The ordinary delve row is lit from the left; an orphan is dimmer and keeps a
+ * violet edge instead of the ward, so a long list divides itself into what the
+ * web still points at and what it has stopped pointing at.
+ */
+.delve__result--dark {
+  border-left-color: var(--ooze-dim);
+}
+
+.delve__result--dark .delve__rank {
+  color: var(--ward);
+}
+
+.delve__result--dark .delve__result-title {
+  color: var(--text-dim);
+}
+
+.orphan__note {
+  margin: 0;
+  padding: 0 14px 10px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--stone);
+}
+
+.orphan__badges {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.orphan__badge {
+  padding: 2px 4px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  border: 1px solid var(--stone);
+  white-space: nowrap;
+}
+
+.orphan__badge--warn {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.orphan__badge--dark {
+  color: var(--ward);
+  border-color: var(--ward);
+}
+
+/* ------------------------------------------------- six degrees (delve) */
+
+/*
+ * The route, laid out hop by hop down the work surface.
+ *
+ * A path is a sequence, so it is drawn as one: each page sits under the last,
+ * joined by a small downward arrow, START and END named at the ends and the
+ * ordinary steps numbered. Every hop is a button, because standing on the page
+ * is the only real proof the link is there.
+ */
+.degrees__arrow {
+  color: var(--ward);
+}
+
+.degrees__chain {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 8px 12px 14px;
+  list-style: none;
+}
+
+.degrees__step {
+  display: flex;
+  flex-direction: column;
+}
+
+.degrees__hop {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+
+.degrees__hop:hover,
+.degrees__hop:focus-visible {
+  background: rgba(76, 85, 104, 0.25);
+  border-left-color: var(--ward);
+  outline: none;
+}
+
+.degrees__index {
+  flex: 0 0 auto;
+  width: 42px;
+  font-family: var(--font-button);
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.degrees__step:first-child .degrees__index,
+.degrees__step:last-child .degrees__index {
+  color: var(--ooze);
+}
+
+.degrees__link {
+  margin-left: 22px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--ward);
+}
+
+/* ---------------------------------------------------- crawler (delve) */
+
+/*
+ * The structure, grouped by directory.
+ *
+ * A crawl is a hierarchy, so the listing is grouped the way the site is: a
+ * directory heading with its count, then the addresses it holds. The kind of
+ * each address rides on the right as a small tag, so a page, a folder, a feed
+ * and a file read apart at a glance.
+ */
+.crawler__dir {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 8px 2px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--stone);
+}
+
+.crawler__dir-path {
+  font-family: var(--font-button);
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--ooze);
+  overflow-wrap: anywhere;
+}
+
+.crawler__dir-n {
+  flex: 0 0 auto;
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+.crawler__badges {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.crawler__kind {
+  padding: 2px 4px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  border: 1px solid var(--stone);
+  white-space: nowrap;
+}
+
+.crawler__kind--page {
+  color: var(--text-green);
+  border-color: var(--stone-hi);
+}
+
+.crawler__kind--read {
+  color: var(--text-dim);
+  border-color: var(--stone-hi);
+}
+
+.crawler__kind--declared {
+  color: var(--ward);
+  border-color: var(--ward);
+}
+
+/* --------------------------------------------------- wormhole (delve) */
+
+/*
+ * The tunnel: a stack of stations threaded end to end.
+ *
+ * Each station is a card carrying what it is and where it lives, with the line
+ * that joined it to the last sitting underneath — so the whole thing reads down
+ * the page like a route rather than a result list. A short thread between cards
+ * makes the sequence explicit.
+ */
+.worm__tunnel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 12px 14px 18px;
+  list-style: none;
+}
+
+.worm__stop {
+  display: flex;
+  flex-direction: column;
+}
+
+.worm__card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--stone);
+  border-left: 3px solid var(--ward);
+  cursor: pointer;
+}
+
+.worm__card:hover,
+.worm__card:focus-visible {
+  background: rgba(76, 85, 104, 0.25);
+  border-color: var(--stone-hi);
+  border-left-color: var(--ooze);
+  outline: none;
+}
+
+.worm__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.worm__kind {
+  flex: 0 0 auto;
+  padding: 1px 4px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  border: 1px solid var(--stone);
+  white-space: nowrap;
+}
+
+.worm__kind--wikipedia {
+  color: var(--text);
+  border-color: var(--stone-hi);
+}
+
+.worm__kind--homepage {
+  color: var(--ooze);
+  border-color: var(--ooze-dim);
+}
+
+.worm__kind--webring {
+  color: var(--ward);
+  border-color: var(--ward);
+}
+
+.worm__kind--neocities {
+  color: var(--text-green);
+  border-color: var(--stone-hi);
+}
+
+.worm__kind--archive {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.worm__title {
+  min-width: 0;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.worm__url {
+  font-size: 10px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.worm__note {
+  display: flex;
+  gap: 6px;
+  margin: 3px 0 0 10px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.worm__bullet {
+  color: var(--ooze);
+}
+
+.worm__thread {
+  width: 1px;
+  height: 10px;
+  margin: 3px 0 3px 17px;
+  background: var(--stone);
+}
+
+/* ------------------------------------------------------- beam (delve) */
+
+/*
+ * The excavation, ranked by how much each name gives itself away.
+ *
+ * A certificate log is a flat list of names, so the row carries the two things
+ * that make one worth a look: the tell-tale tags (admin, staging, db…) and
+ * whether the host still answers. The suffix is dimmed so the part that varies
+ * — the actual find — is what the eye lands on.
+ */
+.beam__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px 8px;
+  border-bottom: 1px solid var(--stone);
+}
+
+.beam__bar .delve__mode {
+  flex: 0 0 auto;
+}
+
+.beam__count {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.beam__badges {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.beam__tag {
+  padding: 2px 4px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--ward);
+  border: 1px solid var(--ward);
+  white-space: nowrap;
+}
+
+.beam__status {
+  min-width: 30px;
+  text-align: right;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.beam__status--live {
+  color: var(--text-green);
+}
+
+.beam__suffix {
+  color: var(--text-dim);
+}
+
+/* --------------------------------------------------- dangling (delve) */
+
+/*
+ * The verdict on each record.
+ *
+ * A candidate is the whole point, so it is the loudest mark on the page — the
+ * danger tone, the only badge that reads as a warning. Everything else is a
+ * quieter fact about where the name points.
+ */
+.dangling__verdict {
+  padding: 2px 4px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  border: 1px solid var(--stone);
+  white-space: nowrap;
+}
+
+.dangling__verdict--dangling {
+  color: var(--danger);
+  border-color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+.dangling__verdict--service {
+  color: var(--ward);
+  border-color: var(--ward);
+}
+
+.dangling__verdict--external {
+  color: var(--text-green);
+  border-color: var(--stone-hi);
+}
+
+.dangling__verdict--error {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+/* ---------------------------------------------------- favicon (delve) */
+
+/*
+ * The census, one cluster at a time.
+ *
+ * A cluster is a hash and the hosts that wear it: the icon is shown once at the
+ * top, the fingerprint beside it, and the members listed underneath. The seed's
+ * own cluster is marked and put first, because its hash is the one the worldwide
+ * half was asked about.
+ */
+.favicon__cluster {
+  margin: 4px 0 10px;
+  border: 1px solid var(--stone);
+  border-top-color: var(--stone-hi);
+}
+
+.favicon__cluster-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(76, 85, 104, 0.12);
+  border-bottom: 1px solid var(--stone);
+}
+
+.favicon__preview {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  background: var(--ink);
+  border: 1px solid var(--stone);
+}
+
+.favicon__preview--blank {
+  display: block;
+}
+
+.favicon__hash {
+  font-family: var(--font-button);
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--ooze);
+}
+
+.favicon__hash--sm {
+  font-size: 9px;
+  color: var(--text-dim);
+  border: 1px solid var(--stone);
+  padding: 2px 4px;
+}
+
+.favicon__count {
+  flex: 1 1 auto;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.favicon__seed-tag {
+  flex: 0 0 auto;
+  padding: 2px 4px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--ward);
+  border: 1px solid var(--ward);
+}
+
+.favicon__world {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--stone);
+  background: rgba(10, 10, 15, 0.5);
+}
+
+.favicon__world-title {
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: var(--ward);
+}
+
+.favicon__world-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 10px;
+}
+
+.favicon__world-ip {
+  flex: 0 0 auto;
+  color: var(--text-green);
+}
+
+.favicon__world-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+}
+
+.favicon__world-more {
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+/* ----------------------------------------------------- symbols (delve) */
+
+/*
+ * The symbol hunt.
+ *
+ * The combination being searched for is the loudest thing on the results head,
+ * because it is the whole question, and the run lifted out of each page is set
+ * apart so the eye can tell at a glance whether the page really carries the
+ * marks or only mentions them. The family hint in the sidebar stands to the
+ * right of each name, dimmed, as a sample of what that family looks like.
+ */
+.symbols__family {
+  justify-content: flex-start;
+}
+
+.symbols__glyph {
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  max-width: 96px;
+}
+
+.symbols__input {
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.symbols__query {
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  letter-spacing: 2px;
+}
+
+.symbols__page {
+  align-items: flex-start;
+}
+
+.symbols__sample {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--ooze-dim);
+}
+
+/* -------------------------------------------------------- no seo (delve) */
+
+/*
+ * The reverse-SEO ranking.
+ *
+ * The score leads each row, because the whole tool is the number, and it is
+ * toned by verdict so a hand-made page reads green and a commercial one dims.
+ * The tells sit under the address as chips, positive ones (what a page nobody
+ * optimised looks like) in the ooze tone and negative ones in the ward, so the
+ * evidence is legible beside the score it produced.
+ */
+.noseo__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+
+.noseo__row:hover,
+.noseo__row:focus-visible {
+  background: rgba(76, 85, 104, 0.25);
+  border-left-color: var(--ward);
+  outline: none;
+}
+
+.noseo__score {
+  flex: 0 0 auto;
+  width: 44px;
+  padding: 2px 0;
+  text-align: center;
+  font-family: var(--font-button);
+  font-size: 16px;
+  color: var(--text-dim);
+  border: 1px solid var(--stone);
+}
+
+.noseo__score--handmade {
+  color: var(--ooze);
+  border-color: var(--ooze);
+}
+
+.noseo__score--plain {
+  color: var(--text);
+  border-color: var(--stone-hi);
+}
+
+.noseo__score--seo {
+  color: var(--ward);
+  border-color: var(--ward);
+}
+
+.noseo__score--commercial {
+  color: var(--text-dim);
+  border-color: var(--stone);
+}
+
+.noseo__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.noseo__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.noseo__verdict {
+  flex: 0 0 auto;
+  padding: 2px 4px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  border: 1px solid var(--stone);
+  white-space: nowrap;
+}
+
+.noseo__verdict--handmade {
+  color: var(--ooze);
+  border-color: var(--ooze);
+}
+
+.noseo__verdict--plain {
+  color: var(--text);
+  border-color: var(--stone-hi);
+}
+
+.noseo__verdict--seo {
+  color: var(--ward);
+  border-color: var(--ward);
+}
+
+.noseo__verdict--commercial {
+  color: var(--text-dim);
+  border-color: var(--stone);
+}
+
+.noseo__signals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.noseo__signal {
+  padding: 2px 4px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  border: 1px solid var(--stone);
+  white-space: nowrap;
+}
+
+.noseo__signal--hand {
+  color: var(--ooze-dim);
+  border-color: var(--ooze-dim);
+}
+
+.noseo__signal--seo {
+  color: var(--ward);
+  border-color: var(--ward);
+}
+
+/* -------------------------------------------------------- forum hole (delve) */
+
+/*
+ * The chain down the hole.
+ *
+ * Each community is a card, and the word that carried the walk into it is set
+ * above as a bridge — the one continuous thread through the whole descent. The
+ * community's name leads the card in the ooze, its subject trails it dimmed, and
+ * the unusual words it leaned on sit at the foot as chips.
+ */
+.forum__thread {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.forum__bridge {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--ooze-dim);
+}
+
+.forum__bridge-word {
+  font-family: var(--font-button);
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--ooze);
+}
+
+.forum__bridge-note {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.forum__card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 9px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--stone);
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+
+.forum__card:hover,
+.forum__card:focus-visible {
+  background: rgba(76, 85, 104, 0.25);
+  border-left-color: var(--ward);
+  outline: none;
+}
+
+.forum__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.forum__forum {
+  font-family: var(--font-button);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--ooze);
+}
+
+.forum__via {
+  flex: 0 0 auto;
+  padding: 1px 4px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--ward);
+  border: 1px solid var(--ward);
+}
+
+.forum__about {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.forum__title {
+  font-size: 13px;
+}
+
+.forum__excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.forum__terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.forum__term {
+  padding: 2px 4px;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--text-green);
+  border: 1px solid var(--stone-hi);
+  white-space: nowrap;
+}
+
+/*
+ * NEEDLE
+ *
+ * Rarity is the whole find, so each block leads with the query that produced it
+ * — the exact phrase, in quotes, in the esoteric hand — and its count beside it
+ * as the measure of how lonely it is. The handful of pages it matched hang below
+ * as plain rows, since there is nothing to rank: there are only a few of them.
+ */
+.needle__group {
+  margin: 10px 0 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--stone);
+}
+
+.needle__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.needle__phrase {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-esoteric);
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--ward);
+}
+
+.needle__count {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  font-family: var(--font-button);
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--ooze);
+  border: 1px solid var(--ooze-dim);
+  white-space: nowrap;
+}
+
+.needle__pages {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.needle__page {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 1px solid transparent;
+  border-left: 2px solid var(--stone);
+  cursor: pointer;
+}
+
+.needle__page:hover,
+.needle__page:focus-visible {
+  background: rgba(76, 85, 104, 0.25);
+  border-left-color: var(--ward);
+  outline: none;
+}
+
+.needle__page-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.needle__page-host {
+  flex: 0 0 auto;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+@media (max-width: 720px) {
+  .delve__panel {
+    width: 180px;
+  }
+
+  .delve__spine {
+    width: 96px;
+  }
+
+  .orphan__badges {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------ resurrected webring */
+
+/*
+ * The ring's nav box, rebuilt above the canvas.
+ *
+ * A resurrected member is only half the find; the other half is the circle it
+ * sat in. The original box gave you PREV, NEXT, LIST and RANDOM, so this one
+ * does too — plus the ringmaster's own blurb and the whole roster as buttons.
+ */
+.ring {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--stone);
+  background: var(--ink);
+  font-size: 10px;
+}
+
+.ring__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.ring__name {
+  font-family: var(--font-button);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--wordmark);
+}
+
+.ring__position {
+  letter-spacing: 1px;
+  color: var(--ooze);
+  white-space: nowrap;
+}
+
+.ring__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.ring__blurb {
+  margin: 0;
+  max-width: 92ch;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+/* The roster scrolls sideways on one line: a ring of forty sites should not be
+ * allowed to push the canvas off the screen. */
+.ring__roster {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.ring__site {
+  appearance: none;
+  flex: 0 0 auto;
+  max-width: 26ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 7px;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  color: var(--text-dim);
+  background: var(--panel-fill);
+  border: 1px solid var(--stone);
+  cursor: pointer;
+}
+
+.ring__site:hover,
+.ring__site:focus-visible {
+  color: var(--text);
+  border-color: var(--stone-hi);
+  outline: none;
+}
+
+/* The member currently on the canvas. */
+.ring__site--here {
+  color: var(--ooze);
+  border-color: var(--ward);
+}
+
+/* ---------------------------------------------------------- narrow screens */
+
+@media (max-width: 720px) {
+  .bar {
+    flex-wrap: wrap;
+  }
+  .bar__center {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .wordmark {
+    font-size: 13px;
+  }
+  .tabselect {
+    margin-left: 6px;
+  }
+  .tabselect__trigger {
+    font-size: 10px;
+    padding: 7px 8px;
+  }
+  .btn {
+    font-size: 12px;
+    padding: 10px 12px;
+  }
+  .urlbar {
+    font-size: 13px;
+  }
+  .sidebar {
+    width: 200px;
+  }
+  .viewer__stats {
+    display: none;
+  }
+}
